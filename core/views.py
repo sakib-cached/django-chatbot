@@ -29,18 +29,35 @@ def api_ask(request):
         data = json.loads(request.body)
         question = data.get('question', '')
         session_id = data.get('session_id')
-        
+
         session = None
         if session_id:
             session = ChatSession.objects.get(id=session_id)
         else:
             session = ChatSession.objects.create()
-            
+
+            return JsonResponse({
+                "answer": '',
+                "source_pages": '',
+                "score": '',
+                "session_id": session.id
+            })
+
         ChatMessage.objects.create(session=session, role='user', content=question)
-        
+
         qa_service = QAService.get_instance()
         result = qa_service.ask(question)
-        
+
+        if result['answer'] == '<s>':
+            answer = 'Sorry I have no knowledge about it'
+            ChatMessage.objects.create(session=session, role='assistant', content=answer)
+            return JsonResponse({
+                "answer": answer,
+                "source_pages": '',
+                "score": '',
+                "session_id": session.id
+            })
+
         ChatMessage.objects.create(session=session, role='assistant', content=result['answer'])
         
         return JsonResponse({
