@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: chatbot_app
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - chroma_db_volume:/app/chroma_db
+      - media_volume:/app/media
+    environment:
+      - DEBUG=True
+      - SECRET_KEY=your-secret-key-change-this-in-production
+    stdin_open: true
+    tty: true
+
+volumes:
+  chroma_db_volume:
+  media_volume:

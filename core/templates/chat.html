@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel chat-container">
+    <div class="chat-history" id="chatBox">
+        {% for msg in session.messages.all %}
+            <div class="message {{ msg.role }} fade-in">
+                <div class="content">
+                    {{ msg.content }}
+                </div>
+            </div>
+        {% empty %}
+            <div style="text-align: center; color: var(--text-secondary); margin-top: 20px;">
+                Send a message to start querying your documents!
+            </div>
+        {% endfor %}
+    </div>
+    
+    <div class="chat-input-area">
+        <input type="text" id="promptInput" placeholder="Ask a question about your documents..." onkeypress="if(event.key === 'Enter') sendMessage()">
+        <button class="btn" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+const sessionId = {{ session.id }};
+const chatBox = document.getElementById('chatBox');
+const input = document.getElementById('promptInput');
+
+// Auto scroll to bottom
+chatBox.scrollTop = chatBox.scrollHeight;
+
+function appendMessage(role, text, sources, score) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `message ${role} fade-in`;
+    
+    let contentHtml = text;
+    if (sources && sources.length > 0) {
+        contentHtml += `<div class="source-badges">Sources: Pages ${sources.join(', ')} (Score: ${score})</div>`;
+    }
+    
+    msgDiv.innerHTML = `<div class="content">${contentHtml}</div>`;
+    
+    if (chatBox.children.length === 1 && chatBox.children[0].style.textAlign === 'center') {
+        chatBox.innerHTML = '';
+    }
+    
+    chatBox.appendChild(msgDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function sendMessage() {
+    const text = input.value.trim();
+    if (!text) return;
+    
+    appendMessage('user', text);
+    input.value = '';
+    input.disabled = true;
+    
+    fetch('{% url "api_ask" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({question: text, session_id: sessionId})
+    })
+    .then(r => r.json())
+    .then(data => {
+        appendMessage('assistant', data.answer, data.source_pages, data.score);
+        input.disabled = false;
+        input.focus();
+    })
+    .catch(err => {
+        console.error(err);
+        appendMessage('assistant', 'Error occurred while fetching response.');
+        input.disabled = false;
+        input.focus();
+    });
+}
+</script>
+{% endblock %}

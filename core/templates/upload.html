@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 600px; margin: 0 auto;">
+    <h2>Upload Knowledge Document</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 24px;">Upload a PDF to embed it into the local ChromaDB vector store.</p>
+    
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="title">Document Title</label>
+            <input type="text" name="title" id="title" required placeholder="E.g., Q1 Financial Report">
+        </div>
+        <div class="form-group">
+            <label for="file">PDF File</label>
+            <input type="file" name="file" id="file" accept=".pdf" required>
+        </div>
+        <button type="submit" class="btn" style="width: 100%; margin-top: 16px;">Process and Embed</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel">
+    <h2>Welcome</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 24px;">Interact with your local documents using fully offline
+        AI.</p>
+
+    <div class="grid">
+        <div>
+            <h3>Your Documents</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;">
+                {% for doc in documents %}
+                <div class="card">
+                    <h3>{{ doc.title }}</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem;">Uploaded: {{ doc.uploaded_at|date:"M d, Y" }}</p>
+                    {% if doc.processed %}
+                    <span style="color: #4ade80; font-size: 0.8rem; font-weight: 600;">Indexed & Ready</span>
+                    {% else %}
+                    <span style="color: #fbbf24; font-size: 0.8rem; font-weight: 600;">Processing...</span>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p style="color: var(--text-secondary);">No documents uploaded yet.</p>
+                {% endfor %}
+            </div>
+            <a href="{% url 'upload_document' %}" class="btn" style="margin-top: 16px;">+ Upload New PDF</a>
+        </div>
+
+        <div>
+            <h3>Recent Chats</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;">
+                {% for session in sessions %}
+                <div class="card">
+                    <h3>Session #{{ session.id }}</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem;">Started: {{ session.created_at|date:"M
+                        d, Y H:i" }}</p>
+                    <a href="{% url 'chat_session' session.id %}" class="btn btn-secondary"
+                        style="font-size: 0.85rem; padding: 6px 12px; margin-top: 8px;">Resume Chat</a>
+                </div>
+                {% empty %}
+                <p style="color: var(--text-secondary);">No active sessions.</p>
+                {% endfor %}
+            </div>
+            <button onclick="startNewSession()" class="btn" style="margin-top: 16px;">Start New Session</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function startNewSession() {
+        fetch('{% url "api_ask" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ question: "Hello! I am ready to ask questions." })
+        })
+            .then(r => r.json())
+            .then(data => {
+                window.location.href = '/chat/' + data.session_id + '/';
+            });
+    }
+</script>
+{% endblock %}
